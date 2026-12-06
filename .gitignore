@@ -1,0 +1,75 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.venv*/
+
+# Packaged archives (generated deliverables)
+*.zip
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and operating-system files
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+~$*
+
+# Ultralytics dataset caches
+*.cache
+
+# Training outputs: ignore everything under runs/ except the API model
+runs/*
+!runs/detect/
+runs/detect/*
+!runs/detect/shrimp_seed_yolov8n/
+runs/detect/shrimp_seed_yolov8n/*
+!runs/detect/shrimp_seed_yolov8n/weights/
+runs/detect/shrimp_seed_yolov8n/weights/*
+!runs/detect/shrimp_seed_yolov8n/weights/best.pt
+
+# Datasets and image folders (not versioned in git)
+/dataset_*/
+/external_*/
+/recovery/
+/to_label/
+/inspection/
+/train/
+/valid/
+/test/
+
+# Model checkpoints and exported formats
+# Keep the trained model required by the API; ignore reproducible/intermediate weights.
+*.pt
+!runs/detect/shrimp_seed_yolov8n/weights/best.pt
+*.onnx
+*.engine
+*.torchscript
+*.tflite
+*.mlmodel
+*.pb
+
