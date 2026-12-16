@@ -219,15 +219,15 @@ Nếu model trong tương lai vượt giới hạn dung lượng của GitHub, h
 
 ## Tài liệu bổ sung
 
-- [Hướng dẫn sử dụng và kiểm thử](docs/03_tich_hop_trien_khai/HOW_TO_USE_AND_TEST.md)
-- [Hướng dẫn AI Service](docs/03_tich_hop_trien_khai/AI_SERVICE_GUIDE.md)
+- [Hướng dẫn sử dụng và kiểm thử](docs/_cu/HOW_TO_USE_AND_TEST.md)
+- [Hướng dẫn AI Service](docs/_cu/AI_SERVICE_GUIDE.md)
 - [Hướng dẫn tích hợp AI Service](docs/03_tich_hop_trien_khai/HUONG_DAN_TICH_HOP_AI_SERVICE.md)
 - [Hướng dẫn triển khai Docker](docs/03_tich_hop_trien_khai/HUONG_DAN_DOCKER_AI_SERVICE.md)
-- [Trạng thái chi tiết của dự án](docs/01_tong_quan/PROJECT_STATUS.md)
+- [Trạng thái chi tiết của dự án](docs/_cu/PROJECT_STATUS.md)
 - [Dữ liệu lưu trên Cloudinary](docs/03_tich_hop_trien_khai/CLOUDINARY_DATA.md)
 - [Ảnh kết quả có bounding box](docs/03_tich_hop_trien_khai/ANNOTATED_IMAGE_INTEGRATION.md)
 - [Tài liệu kỹ thuật (TECHSPEC)](docs/01_tong_quan/TECHSPEC.md)
-- [Công việc cần làm tiếp theo](docs/01_tong_quan/NEXT_STEPS.md)
+- [Công việc cần làm tiếp theo](docs/_cu/NEXT_STEPS.md)
 - [Mục lục toàn bộ tài liệu](docs/README.md)
 - Sơ đồ quy trình: [toàn quy trình](docs/so_do/train_pipeline.png), [cách mô hình học](docs/so_do/train_explained.png)
 

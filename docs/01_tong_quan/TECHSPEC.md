@@ -937,7 +937,7 @@ Với model cũ (`yolov8n`) và ảnh dày có thể thử thêm `tile_size=320&
 
 ## 20. Lộ trình tiếp theo
 
-Chi tiết: [NEXT_STEPS.md](NEXT_STEPS.md). Thứ tự ưu tiên:
+Chi tiết: [NEXT_STEPS.md](../_cu/NEXT_STEPS.md). Thứ tự ưu tiên:
 1. **Xử lý credentials bị lộ** (mục 18).
 2. **Đếm tay** ảnh `real_007`, ảnh A 600×337 và ảnh B 1050×700; rà lại nhãn `real_007`.
 3. Gán nhãn theo quy ước vòng đầu: `real_003`, `to_label/A`, `to_label/B`; thu thêm ảnh B thưa và ảnh A chậu đầy (mục tiêu 25 ảnh nguồn mỗi loại, mục 2.3).
@@ -968,7 +968,7 @@ Chi tiết: [NEXT_STEPS.md](NEXT_STEPS.md). Thứ tự ưu tiên:
 
 ### 21.2. Tài liệu liên quan
 - [README.md](../../README.md): tổng quan nhanh, cài đặt, chạy.
-- [PROJECT_STATUS.md](PROJECT_STATUS.md): trạng thái chi tiết và giải thích từ ảnh đến JSON.
+- [PROJECT_STATUS.md](../_cu/PROJECT_STATUS.md): trạng thái chi tiết và giải thích từ ảnh đến JSON.
 - [CLOUDINARY_DATA.md](../03_tich_hop_trien_khai/CLOUDINARY_DATA.md), [ANNOTATED_IMAGE_INTEGRATION.md](../03_tich_hop_trien_khai/ANNOTATED_IMAGE_INTEGRATION.md): lưu trữ Cloudinary và ảnh vẽ khung.
 - [HUONG_DAN_TICH_HOP_AI_SERVICE.md](../03_tich_hop_trien_khai/HUONG_DAN_TICH_HOP_AI_SERVICE.md), [HUONG_DAN_DOCKER_AI_SERVICE.md](../03_tich_hop_trien_khai/HUONG_DAN_DOCKER_AI_SERVICE.md): tích hợp và Docker.
 - [../../dataset_expansion/LABELING_GUIDE.md](../../dataset_expansion/LABELING_GUIDE.md): quy tắc gán nhãn.

@@ -54,7 +54,11 @@ runs/detect/shrimp_seed_yolov8n/weights/*
 
 # Datasets and image folders (not versioned in git)
 /dataset_*/
+# dataset_expansion/ is the tooling that builds the datasets (code, specs, labeling tool): keep it versioned
+!/dataset_expansion/
 /external_*/
+/_archive/
+/deliverables/
 /recovery/
 /to_label/
 /inspection/

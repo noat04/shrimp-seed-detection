@@ -1,0 +1,73 @@
+{
+  "_comment": "Round 5: domains A and C only (class B dropped: no more B photos could be collected). Adds the TRAIN part of the filtered mlpro dataset (external_mlpro/{A,C}/train, CC BY 4.0, split by original photo). external_mlpro/holdout and holdout_review, to_label/holdout_real (H4, H8) are never used for training. Based on domains_spec_v6.json. Round 4 = round 3 plus 5 internet photos labelled by the user (head boxes) in to_label/new_real, all pinned to train. Holdout photos in to_label/holdout_real are never used for training. Source URLs and licences are unverified, see to_label/SOURCES.json. Round 3 (C uses the whole original train+valid so C does not regress; its test/ split stays untouched). A = 3 reviewed basin photos (real_001/004 train, real_007 pinned to test so at least one real basin photo is measured) + 13 dense PL Detection photos (head-box labels, MIT licence, Teramina). B has only real_003 so far; to_label/A and to_label/B hold unlabeled photos waiting for labels. The 4 medium-density bowl photos (real_005, real_008, real_011, real_012) fit none of A/B/C and are left out. Labels must follow ONE convention (head box); real_003 still has whole-body boxes. See docs/TECHSPEC.md section 15. Optional per-source key: \"split\": \"train\"|\"valid\"|\"test\" pins that source's photos.",
+  "domains": {
+    "A": {
+      "description": "small dark shrimp, very dense (basin photos + dense PL crops)",
+      "tile": 320
+    },
+    "C": {
+      "description": "640x640 close-up crops from the original dataset",
+      "tile": 0
+    }
+  },
+  "sources": [
+    {
+      "domain": "A",
+      "images": "dataset_pl_custom_v1/pending/images",
+      "labels": "dataset_pl_custom_v1/pending/labels",
+      "files": [
+        "real_001",
+        "real_004"
+      ],
+      "split": "train"
+    },
+    {
+      "domain": "A",
+      "images": "dataset_pl_custom_v1/pending/images",
+      "labels": "dataset_pl_custom_v1/pending/labels",
+      "files": [
+        "real_007"
+      ],
+      "split": "test"
+    },
+    {
+      "domain": "A",
+      "images": "to_label/A_pl_dense/images",
+      "labels": "to_label/A_pl_dense/labels"
+    },
+    {
+      "domain": "C",
+      "images": "train/images",
+      "labels": "train/labels"
+    },
+    {
+      "domain": "C",
+      "images": "valid/images",
+      "labels": "valid/labels"
+    },
+    {
+      "domain": "A",
+      "images": "to_label/new_real/images",
+      "labels": "to_label/new_real/label",
+      "files": [
+        "R1_bowl_hand_1024x801",
+        "R9_bowl_dense_750x608",
+        "R10_glass_dense_800x500",
+        "R7_brown_shadow_1200x800"
+      ],
+      "split": "train"
+    },
+    {
+      "domain": "A",
+      "images": "external_mlpro/A/train/images",
+      "labels": "external_mlpro/A/train/labels",
+      "split": "train"
+    },
+    {
+      "domain": "C",
+      "images": "external_mlpro/C/train/images",
+      "labels": "external_mlpro/C/train/labels",
+      "split": "train"
+    }
+  ]
+}
