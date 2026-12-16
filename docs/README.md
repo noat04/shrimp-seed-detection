@@ -35,7 +35,7 @@ Tài liệu chia theo mục đích. Nếu mới vào dự án, đọc theo thứ
 | [VI_DU_TIEP_NHAN_LO_GIONG.md](04_ung_dung/VI_DU_TIEP_NHAN_LO_GIONG.md) | Ví dụ form tiếp nhận lô giống (dữ liệu giả lập) |
 
 ## so_do: sơ đồ
-[kien_truc_tong_the](so_do/kien_truc_tong_the.png) (kiến trúc tổng thể, mới), [luong_predict](so_do/luong_predict.png) (luồng `/predict`, mới), [dung_dataset](so_do/dung_dataset.png) (quy trình dựng dataset, mới), [dataset_qua_cac_ban](so_do/dataset_qua_cac_ban.png) (dữ liệu qua các bản, mới), [project_flow](so_do/project_flow.png), [train_pipeline](so_do/train_pipeline.png), [train_explained](so_do/train_explained.png) (cùng bản `.svg`).
+[kien_truc_tong_the](so_do/kien_truc_tong_the.png) (kiến trúc tổng thể, mới), [luong_predict](so_do/luong_predict.png) (luồng `/predict`, mới), [dung_dataset](so_do/dung_dataset.png) (quy trình dựng dataset, mới), [dataset_qua_cac_ban](so_do/dataset_qua_cac_ban.png) (dữ liệu qua các bản, mới), [quy_trinh_train](so_do/quy_trinh_train.png) (quy trình huấn luyện, mới), [duong_hoc_v8](so_do/duong_hoc_v8.png) (đường học v8, mới), [project_flow](so_do/project_flow.png), [train_pipeline](so_do/train_pipeline.png), [train_explained](so_do/train_explained.png) (cùng bản `.svg`).
 
 ## Lưu ý về độ mới
 - `PROJECT_STATUS.md`, `NEXT_STEPS.md`, `HOW_TO_USE_AND_TEST.md`, `AI_SERVICE_GUIDE.md` viết lúc dự án còn dùng YOLOv8n; **số liệu trong đó đã cũ**. Số liệu hiện tại ở `BAO_CAO_MODEL_V9_YOLO26S_SEED2.md`, `BAO_CAO_MODEL_V8_YOLO26S_SEED0.md` và TECHSPEC mục 10 đến 13 (TECHSPEC chưa cập nhật v9).

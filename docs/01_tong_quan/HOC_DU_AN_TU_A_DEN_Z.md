@@ -240,6 +240,8 @@ Lưu ý khi viết thesis: cột "Số ảnh" thực chất là số **file/mả
 
 ## 7. Cách huấn luyện
 
+![Hình 5. Quy trình huấn luyện: từ dataset_v8 đến best.pt, cấu hình và kết quả ba seed](../so_do/quy_trinh_train.png)
+
 Công cụ: `dataset_expansion/train_reviewed.py` (kiểm tra dataset rồi train), `runs/train_v9_3seeds.py` (chạy 3 seed, tự resume).
 
 | Tham số | Giá trị | Lý do |
@@ -258,6 +260,8 @@ Quy trình rút ra từ dự án:
 - v9 seed 0 bị dừng ở epoch 39 do lỗi cuDNN và được train tiếp từ checkpoint. Seed 1 và 2 chạy một mạch.
 
 ### Epoch tốt nhất (đã xác minh)
+![Hình 6. Đường học của v8_yolo26s qua 60 epoch: mAP50-95 trên valid (3 seed) và box loss (seed 0)](../so_do/duong_hoc_v8.png)
+
 `results.csv` của v8 seed 0 (60 dòng): epoch tốt nhất là **46** theo fitness của Ultralytics (0,1·mAP50 + 0,9·mAP50-95).
 
 | Epoch | P | R | mAP50 | mAP50-95 |
