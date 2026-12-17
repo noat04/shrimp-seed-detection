@@ -244,20 +244,401 @@ Lưu ý khi viết thesis: cột "Số ảnh" thực chất là số **file/mả
 
 Công cụ: `dataset_expansion/train_reviewed.py` (kiểm tra dataset rồi train), `runs/train_v9_3seeds.py` (chạy 3 seed, tự resume).
 
-| Tham số | Giá trị | Lý do |
-|---|---|---|
-| Model | `yolo26s.pt` (fine-tune), 1 lớp | Chỉ giữ model này |
-| Epoch / batch / imgsz | 60 / 4 / 640 | Batch 8 hết bộ nhớ GPU 4 GB |
-| Lật ngang, lật dọc | 0,5 và 0,5 | Ảnh nhìn từ trên xuống, không có hướng cố định |
-| Xoay | **Tắt** | Xoay làm khung quanh tôm mảnh bị lỏng |
-| HSV, scale, mosaic | 0,015 / 0,5 / 0,4, 0,5, 1,0 (tắt mosaic ở 10 epoch cuối) | Chịu được khác biệt ánh sáng và kiểu ảnh |
-| `max_det` | 1000 | Ảnh dày |
-| Seed | 0, 1, 2 | Đo độ dao động giữa các lần train |
-
 Quy trình rút ra từ dự án:
 - Chạy **3 seed** vì cùng dữ liệu và cấu hình mà sai số loại A có thể dao động 10% đến 24% chỉ do đổi seed.
-- Mỗi run mất khoảng 45 đến 62 phút trên GPU RTX 3050 Laptop (4 GB).
+- Thời gian mỗi run và giới hạn máy: xem mục 7.5.
 - v9 seed 0 bị dừng ở epoch 39 do lỗi cuDNN và được train tiếp từ checkpoint. Seed 1 và 2 chạy một mạch.
+
+### 7.1 Train như thế nào
+
+Dự án không train model từ con số 0 mà **fine-tune**: lấy `yolo26s.pt` đã học ảnh đời thường rồi dạy tiếp để nhận ra tôm, vì dữ liệu ít (khoảng 535 ảnh gốc).
+
+1. **Gán nhãn:** một khung quanh đầu và thân sẫm của mỗi con. Đuôi và râu mảnh hay chồng lên con bên cạnh nên không bao.
+2. **Chia tập theo ảnh gốc:** mảnh cắt của cùng một ảnh luôn nằm chung một tập, nếu không điểm sẽ cao giả.
+3. **Cắt ô 320 px cho ảnh dày (loại A):** ảnh lớn thu về 640 px thì mỗi con quá nhỏ; cắt ô rồi phóng lên giúp model thấy rõ hơn.
+4. **Kiểm tra dữ liệu** bằng `train_reviewed.py`: nhãn đúng định dạng, khung nằm trong ảnh, không trùng ảnh giữa các tập.
+5. **Train 60 epoch:** sau mỗi epoch đo trên valid, giữ lại bản tốt nhất (`best.pt`).
+6. **Lặp lại với 3 seed** để biết kết quả dao động bao nhiêu do may rủi.
+
+### 7.2 Vì sao chọn các tham số này
+
+**Dự án chủ động chọn:**
+
+| Tham số | Giá trị | Vì sao |
+|---|---|---|
+| Batch | 4 | Batch 8 làm hết bộ nhớ GPU 4 GB |
+| imgsz | 640 | Bằng kích thước lúc đếm thật |
+| Epoch | 60 | Bản tốt nhất rơi vào khoảng epoch 34 đến 46 |
+| Lật dọc | 0,5 | Ảnh chụp từ trên xuống, tôm nằm hướng nào cũng được |
+| Xoay | Tắt | Khung luôn nằm ngang, xoay ảnh làm khung quanh tôm mảnh bị lỏng |
+| Độ bão hoà màu | 0,5 (mặc định 0,7) | Đổi màu vừa phải để chịu được ánh sáng khác nhau |
+| `max_det` | 1000 (mặc định 300) | Ảnh dày có hàng trăm con |
+| Seed | 0, 1, 2 | Đo độ dao động giữa các lần train |
+
+**Giữ mặc định của Ultralytics:** lật ngang 0,5, phóng thu 0,5, mosaic (ghép 4 ảnh, tắt ở 10 epoch cuối), màu h 0,015 và v 0,4, momentum, weight decay, warmup và bộ tối ưu `auto`.
+
+### 7.3 Tài liệu tham khảo cho các tham số
+
+Không có quy tắc nào cho ra đúng những con số này. Tài liệu chỉ ủng hộ **hướng chọn**; giá trị cụ thể đến từ giới hạn máy, đặc điểm ảnh và mặc định của thư viện.
+
+| Tham số | Tài liệu nói gì | Mức ủng hộ |
+|---|---|---|
+| imgsz 640 | [Ultralytics, mẹo huấn luyện](https://docs.ultralytics.com/yolov5/tutorials/tips_for_best_training_results/): kết quả tốt nhất khi suy luận cùng kích thước đã train; nhiều vật nhỏ thì nên train ở độ phân giải gốc hoặc cao hơn. Về cắt ô: [SAHI](https://arxiv.org/abs/2202.06934) | Tốt |
+| Xoay tắt | [Kalra và cộng sự, ICCV 2021](https://arxiv.org/abs/2109.13488): xoay ảnh tạo khung nhãn quá lớn, nhiều trường hợp kém hơn không xoay | Tốt, nguồn mạnh nhất |
+| Lật dọc 0,5 | [Ultralytics, tăng cường dữ liệu](https://docs.ultralytics.com/guides/yolo-data-augmentation/): hữu ích khi vật có thể xuất hiện lộn ngược; mặc định 0 | Tốt |
+| Mosaic tắt cuối | [YOLOX](https://arxiv.org/abs/2107.08430) tắt mosaic ở 15 epoch cuối; Ultralytics mặc định 10 | Tốt |
+| Độ bão hoà 0,5 | Trang tăng cường dữ liệu: mặc định 0,7, để chịu được thời tiết và máy ảnh khác nhau | Yếu, không có nguồn cho số 0,5 |
+| Epoch 60 | Ultralytics khuyên bắt đầu với 300, quá khớp thì giảm | Yếu, chỉ dựa vào đường học của dự án |
+| Batch 4 | Ultralytics khuyên dùng batch lớn nhất máy cho phép và tránh batch nhỏ | Ngược lời khuyên, do GPU 4 GB |
+| `max_det` 1000 | Không tìm được tài liệu khuyến nghị | Lý do thực tế: mặc định 300, ảnh đánh giá đã có tới 254 con |
+
+Trang mẹo huấn luyện viết cho YOLOv5, không phải YOLO26, nên khi trích phải ghi rõ.
+
+**Cần nói đúng khi bảo vệ:**
+
+- Không nói đã tối ưu tham số. Lý do tắt xoay và các giá trị tăng cường là suy luận thiết kế, chưa có thí nghiệm bật/tắt để so.
+- Vì `optimizer=auto`, thư viện tự chọn tốc độ học và bỏ qua `lr0 = 0,01` trong cấu hình (hình 5 vẫn ghi số này).
+- Epoch tốt nhất chỉ mang tính tương đối, vì valid có 21 ảnh.
+- Batch 4: "Giới hạn phần cứng, batch 8 hết bộ nhớ. Nhóm biết batch nhỏ không lý tưởng."
+- 60 epoch: "Nhóm fine-tune, bản tốt nhất của v8 rơi ở epoch 42 đến 46, sau đó không tăng thêm."
+- Xoay: dẫn bài ICCV 2021. Trang Ultralytics lại nói xoay quan trọng khi vật có nhiều hướng; lật ngang và dọc chỉ bù được một phần.
+
+> Câu trả lời ngắn: "Nhóm fine-tune YOLO26s vì dữ liệu ít. Cấu hình được chọn theo giới hạn GPU 4 GB và đặc điểm ảnh: chụp từ trên xuống, tôm nhỏ và dày. Mỗi cấu hình train 3 lần với seed khác nhau để không kết luận từ một lần may mắn."
+
+### 7.4 Các câu lệnh chạy train
+
+Chạy trong PowerShell, tại thư mục gốc dự án. Train YOLO26 dùng `.venv26` (cần ultralytics từ 8.4).
+
+**1. Dựng dataset.** `dataset_v8` và `dataset_v9` đã có sẵn nên thường bỏ qua. Nếu dựng lại, đổi `--out` sang tên mới để giữ bản cũ.
+
+```powershell
+.\.venv\Scripts\python.exe dataset_expansion\build_domain_dataset.py --spec dataset_expansion\domains_spec_v8.json --out dataset_v8_moi --holdout 5 --valid 2 --no-balance --lenient --reviewed
+```
+
+**2. Kiểm tra dữ liệu, không train.**
+
+```powershell
+.\.venv26\Scripts\python.exe dataset_expansion\train_reviewed.py --data dataset_v8\data.yaml --check-only
+```
+
+**3. Train v8 (bản đang triển khai), 3 seed.** Mỗi seed khoảng 48 đến 53 phút trên RTX 3050 Laptop. Tên `v8_lai` để không lẫn với model gốc.
+
+```powershell
+foreach ($s in 0,1,2) {
+  .\.venv26\Scripts\python.exe dataset_expansion\train_reviewed.py --data dataset_v8\data.yaml --reviewed --model yolo26s.pt --name "v8_lai_seed$s" --epochs 60 --seed $s
+}
+```
+
+**4. Train v9.** Script bỏ qua seed đã đủ 60 epoch (dự án hiện tại đã đủ), seed dừng giữa chừng thì chạy tiếp từ `last.pt`.
+
+```powershell
+.\.venv26\Scripts\python.exe runs\train_v9_3seeds.py
+```
+
+**5. Train YOLOv8s để so cho đủ (chưa làm).**
+
+```powershell
+foreach ($s in 0,1,2) {
+  .\.venv26\Scripts\python.exe dataset_expansion\train_reviewed.py --data dataset_v8\data.yaml --reviewed --model _archive\yolov8s.pt --name "v8_yolov8s_full_seed$s" --epochs 60 --seed $s
+}
+```
+
+Lưu ý:
+
+- `--reviewed` là bắt buộc khi train, để xác nhận nhãn đã được xem lại.
+- Luôn ghi `--model`: mặc định của script là `yolov8s.pt`.
+- Mặc định `--epochs` là 100, nên phải ghi `--epochs 60` cho khớp báo cáo.
+- `train_yolo.py` ở thư mục gốc là bản thử đầu tiên (YOLOv8n, 30 epoch), không dùng cho v8 hay v9.
+
+### 7.5 Giới hạn của máy train và thời gian train
+
+**Cấu hình máy:**
+
+| Thành phần | Thông số |
+|---|---|
+| GPU | NVIDIA GeForce RTX 3050 Laptop, **4 GB VRAM** |
+| CPU | Intel Core i5-11400H, 6 nhân 12 luồng |
+| RAM | 7,8 GB |
+| Hệ điều hành | Windows 11 Home Single Language |
+
+**Giới hạn đã gặp và cách xử lý:**
+
+| Giới hạn | Biểu hiện | Cách xử lý |
+|---|---|---|
+| VRAM 4 GB | Batch 8 hết bộ nhớ GPU với ảnh dày (run `shrimp_domains_v1`) | Giảm còn batch 4, giữ imgsz 640 |
+| Máy laptop train liên tục | v9 seed 0 dừng ở epoch 39 do lỗi cuDNN, sau khi máy treo khoảng 2 giờ | Train tiếp từ `last.pt` |
+| Chỉ có một GPU | Không chạy song song được | Chạy 3 seed lần lượt |
+| Kích thước model | Chỉ dùng bản "s", chưa thử bản lớn hơn | Ghi vào hướng phát triển |
+
+Trong log v9, cột `GPU_mem` của Ultralytics dao động 1,3 đến 2,2 GB ở batch 4. Đây là số ghi theo từng bước, không phải đỉnh sử dụng, nên không suy ra được batch lớn hơn sẽ vừa.
+
+**Thời gian train** (60 epoch, batch 4, imgsz 640, đọc từ cột `time` của `results.csv`):
+
+| Model | Dữ liệu (số file train) | Seed 0 | Seed 1 | Seed 2 |
+|---|---:|---:|---:|---:|
+| YOLOv8s | v5 (401) | 12,8 phút | | |
+| YOLO26s | v5 (401) | 14,4 phút | | |
+| YOLOv8s | v6 (493) | 14,9 phút | | |
+| YOLO26s | v6 (493) | 17,7 phút | | |
+| **YOLO26s** | **v8 (1.495)** | **48,4 phút** | **48,4 phút** | **53,0 phút** |
+| YOLO26s | v9 (1.821) | 76,8 phút (bị dừng rồi train tiếp) | 63,0 phút | 61,7 phút |
+
+- v8, 3 seed: tổng khoảng **2 giờ 30 phút**, trung bình khoảng 0,8 phút mỗi epoch.
+- v9 mỗi epoch khoảng 1 phút.
+- 76,8 phút của v9 seed 0 là tổng hai đoạn train, không tính thời gian máy treo.
+- Thời gian phụ thuộc tải máy lúc chạy, nên chỉ dùng để ước lượng.
+
+> Câu trả lời khi bảo vệ: "Nhóm train trên laptop RTX 3050 4 GB. Giới hạn chính là bộ nhớ GPU nên dùng batch 4 và model cỡ nhỏ. Mỗi lần train bản v8 mất khoảng 50 phút, ba seed khoảng 2 giờ rưỡi."
+
+### 7.6 Vì sao thời gian train khác nhau giữa các lần
+
+Máy train **không đổi** ở mọi lần (cùng máy, cùng 4 GB VRAM). Cái khác nhau là khối lượng việc và điều kiện lúc chạy.
+
+| Nguyên nhân | Ví dụ trong dự án |
+|---|---|
+| **Số ảnh train** (ảnh hưởng nhiều nhất) | v5 có 401 file, mất khoảng 14 phút; v8 có 1.495 file, mất 48 phút; v9 có 1.821 file, mất 62 phút |
+| **Số con trong ảnh** | Ảnh dày có nhiều khung phải tính hơn. v9 nhiều hơn v8 22% số file, 26% số khung và lâu hơn khoảng 28% |
+| **Kiến trúc model** | Cùng dữ liệu, YOLO26s lâu hơn YOLOv8s: v5 là 14,4 so với 12,8 phút, v6 là 17,7 so với 14,9 phút |
+| **Thiết bị** | Các bản đầu train bằng CPU: `shrimp_seed_real_v2` mất 75 phút dù dữ liệu nhỏ. Dùng GPU thì nhanh hơn nhiều |
+| **Sự cố** | v9 seed 0 bị lỗi cuDNN, phải train tiếp, tổng 77 phút |
+| **Tải máy lúc chạy** | v8 seed 2 mất 53 phút, seed 0 và 1 mất 48 phút dù cùng dữ liệu và cấu hình. Nguyên nhân là suy đoán (tải máy hoặc nhiệt độ laptop), log không ghi |
+
+**Bộ nhớ GPU:** lỗi hết bộ nhớ ở batch 8 xảy ra với ảnh dày. Ảnh càng nhiều con thì mỗi batch càng tốn bộ nhớ.
+
+**Cấu hình giữa các lần train cũng khác nhau:** các bản đầu dùng batch 8 hoặc 30 đến 100 epoch vì đang thử nghiệm. Từ v5 trở đi giữ cố định 60 epoch và batch 4 để so sánh công bằng.
+
+> Câu trả lời khi bảo vệ: "Máy train không đổi. Thời gian khác nhau chủ yếu do lượng dữ liệu tăng qua các phiên bản, từ khoảng 400 lên 1.800 file, nên mỗi epoch lâu hơn."
+
+### 7.7 Vì sao train với 3 seed
+
+Train cùng dữ liệu, cùng cấu hình mà chỉ đổi seed thì kết quả vẫn khác nhau đáng kể. Nếu train một lần, không biết model tốt lên thật hay chỉ do may.
+
+**Seed** là con số khởi tạo cho các bước ngẫu nhiên khi train: trọng số ban đầu của phần model học mới, thứ tự đưa ảnh vào và cách tăng cường dữ liệu (lật, ghép, đổi màu).
+
+**Bằng chứng từ dự án (v8, `conf=0,25`):**
+
+| Chỉ số | Seed 0 | Seed 1 | Seed 2 |
+|---|---:|---:|---:|
+| Sai số đếm loại A | 22% | 24% | **10%** |
+| Sai số đếm loại C | 18% | 13% | **8%** |
+| Recall ảnh ngoài | **85%** | 63% | 68% |
+| mAP50-95 trên valid | 0,430 | 0,428 | 0,424 |
+
+- Sai số loại A chênh hơn hai lần chỉ vì đổi seed.
+- Không seed nào tốt nhất ở mọi mặt: seed 2 đếm test tốt nhất, seed 0 tìm được nhiều tôm nhất trên ảnh ngoài.
+- mAP trên valid gần như bằng nhau, nên nhìn mAP không thấy được sự khác biệt khi đếm.
+
+**Dùng 3 seed để so sánh:** chỉ coi là cải thiện thật khi cả 3 seed của bản mới đều tốt hơn và hai khoảng dao động không chồng nhau. Ví dụ trên 24 ảnh PL-BABY (`conf=0,30`):
+
+| Bản | Seed 0, 1, 2 | Trung bình |
+|---|---|---:|
+| v8 | 55,1%, 39,8%, 49,6% | 48,2% |
+| v9 | 11,6%, 17,8%, 22,4% | **17,3%** |
+
+Seed tệ nhất của v9 vẫn hơn seed tốt nhất của v8, nên kết luận được. Ở các tập khác chênh lệch nhỏ hoặc chồng nhau, nên chưa kết luận.
+
+**Vì sao là 3 mà không phải 5 hay 10:** mỗi lần train mất 48 đến 63 phút, nên 3 là mức cân bằng giữa thời gian và độ tin cậy. Đây là lựa chọn của dự án, không phải quy tắc bắt buộc. Ba lần vẫn ít về thống kê, và các tập test cũng nhỏ.
+
+> Câu trả lời khi bảo vệ: "Kết quả train có yếu tố ngẫu nhiên: cùng cấu hình mà sai số loại A dao động từ 10% đến 24%. Nhóm train 3 seed để báo cáo trung bình và khoảng dao động, tránh kết luận từ một lần may mắn."
+
+### 7.8 Mỗi seed khác gì, và quan hệ với ngưỡng
+
+**Seed làm thay đổi ba thứ ngẫu nhiên:**
+
+| Cái thay đổi | Nghĩa là gì |
+|---|---|
+| Trọng số ban đầu của phần học mới | Model gốc nhận 80 loại vật, ở đây chỉ còn 1 loại (tôm), nên lớp phân loại được khởi tạo lại ngẫu nhiên |
+| Thứ tự đưa ảnh vào | Mỗi epoch ảnh được xáo trộn khác nhau, mỗi batch gồm 4 ảnh khác nhau |
+| Tăng cường dữ liệu | Ảnh nào bị lật, ghép với ảnh nào, đổi màu và phóng thu bao nhiêu |
+
+**Giữ nguyên:** bộ ảnh và cách chia train, valid, test; trọng số gốc `yolo26s.pt`; 60 epoch, batch 4, imgsz 640 và các tham số còn lại. Số seed không mang ý nghĩa gì: seed 2 không tốt hơn seed 0 vì là số 2.
+
+**Trong v8, ở `conf=0,25`** (độ lệch là số con đếm dư (+) hoặc thiếu (−) trung bình mỗi ảnh):
+
+| Phép đo | Seed 0 | Seed 1 | Seed 2 |
+|---|---:|---:|---:|
+| Test loại A: sai số | 21,6% | 23,6% | **10,2%** |
+| Test loại A: độ lệch | +28,4 | +31,2 | +11,4 |
+| Test loại C: sai số | 18,1% | 12,8% | **8,3%** |
+| mlpro loại A: độ lệch | +8,5 | +6,9 | −7,9 |
+| PL-BABY (nguồn mới): sai số | 53,5% | **32,2%** | 39,4% |
+| Ảnh ngoài H4, H8: recall | **85%** | 63% | 68% |
+| Ảnh ngoài H4, H8: precision | 79% | 77% | 81% |
+
+- Seed 0 tìm được nhiều tôm nhất trên ảnh ngoài, nhưng đếm dư trên test loại A.
+- Seed 1 cũng đếm dư ở loại A, nhưng tốt nhất trên PL-BABY.
+- Seed 2 tốt nhất trên test cũ, nhưng đếm thiếu trên mlpro.
+
+**Seed và ngưỡng là hai thứ tách biệt:**
+
+| | Seed | Ngưỡng tin cậy (`conf`) |
+|---|---|---|
+| Dùng lúc nào | Khi train | Khi đếm (model đã train xong) |
+| Ai quyết định | Đặt trước khi train: 0, 1, 2 | Tự chọn lúc gọi, đổi bao nhiêu lần cũng được |
+| Đổi nó thì | Ra một model khác | Cùng model, giữ lại nhiều hay ít khung |
+
+Mỗi khung model dự đoán có một điểm tin cậy; ngưỡng là mức lọc, khung dưới mức đó thì bỏ. Vì mỗi seed ra một model khác, điểm tin cậy cũng hơi khác, nên ngưỡng cho kết quả tốt nhất có thể khác nhau:
+
+| Sai số test loại A | `conf` 0,25 | `conf` 0,30 | `conf` 0,35 |
+|---|---:|---:|---:|
+| Seed 0 | 21,6% | 14,8% | **10,8%** |
+| Seed 1 | 23,6% | 14,4% | **11,3%** |
+| Seed 2 | **10,2%** | 11,1% | 13,5% |
+
+Seed 0 và 1 hợp với 0,35, còn seed 2 hợp với 0,25 (chỉ xét ba mức này). Ở test loại C, thứ hạng cũng đổi: tại 0,35 seed 0 là 10,8%, seed 1 là 14,8%, seed 2 là 15,5%.
+
+- Bản triển khai là **v8 seed 0 với `conf=0,35`**, một cặp được chọn cùng nhau. Đổi seed hay train lại thì phải chọn lại ngưỡng.
+- Mặc định của API là 0,25, nên khi gọi phải truyền `conf=0.35`.
+- Không nói "seed 0 là seed tốt nhất": nó tốt ở ngưỡng 0,35 trên test, mà ngưỡng này được chọn trên chính tập đó.
+
+> Câu trả lời khi bảo vệ: "Seed quyết định model train ra, còn ngưỡng là mức lọc khi đếm. Hai thứ tách biệt, nhưng mỗi model có ngưỡng phù hợp riêng, nên ngưỡng được chọn đi cùng model triển khai."
+
+### 7.9 Chi tiết từng seed khác nhau ở đâu (v8)
+
+Cùng dữ liệu và cấu hình nhưng mỗi seed đi một con đường khác khi train. Khác biệt chủ yếu là **mức độ tự tin** khi khoanh, nên đếm nhiều ít khác nhau, nhất là ở vài ảnh dày.
+
+**Số đếm từng ảnh loại A (`conf=0,25`):**
+
+| Ảnh | Số thật | Seed 0 | Seed 1 | Seed 2 |
+|---|---:|---:|---:|---:|
+| real_007 | 124 | 193 | 206 | 182 |
+| APL_1002 | 109 | 110 | 112 | 106 |
+| APL_940 | 150 | 192 | 200 | **151** |
+| APL_930 | 146 | 154 | 156 | 147 |
+| APL_928 | 121 | 143 | 132 | **121** |
+| **Tổng** | **650** | 792 | 806 | 707 |
+
+- Ảnh dễ thì ba seed gần như nhau (APL_1002: 106 đến 112).
+- Ảnh khó thì tách ra: ở APL_940, seed 2 đếm 151, seed 0 và 1 đếm dư 42 và 50.
+- real_007 cả ba đều đếm dư nhiều, nên đây là vấn đề chung. Nhãn ảnh này khoanh khung to hơn quy ước, có thể là một phần nguyên nhân.
+
+**Khác nhau ở điểm tin cậy:**
+
+| Trên 5 ảnh loại A | Seed 0 | Seed 1 | Seed 2 |
+|---|---:|---:|---:|
+| Số khung từ 0,25 trở lên | 792 | 806 | 707 |
+| Trong đó sát ngưỡng (0,25 đến 0,35) | 83 | **119** | **49** |
+| Tổng đếm khi nâng ngưỡng lên 0,35 | 709 | 687 | 658 |
+
+Seed 1 có nhiều khung "lưng chừng" nhất nên nhạy với ngưỡng nhất; seed 2 ít nhất nên ổn định nhất và đếm ít nhất.
+
+**Tóm tắt:**
+
+| Seed | Đặc điểm | Điểm yếu |
+|---|---|---|
+| 0 (triển khai) | Tìm tôm ảnh ngoài tốt nhất (recall 85%); ở 0,35 test tốt nhất | Ở 0,25 đếm dư rõ |
+| 1 | Tốt nhất trên PL-BABY (nguồn mới) | Đếm dư nhiều nhất ở 0,25, nhạy ngưỡng |
+| 2 | Đếm test tốt nhất ở 0,25, ổn định theo ngưỡng | Ở 0,35 đếm thiếu ở ảnh dày (APL_940: 129 trên 150) |
+
+**Cẩn thận với tổng số:** ở 0,35, seed 2 có tổng 658, sát 650 nhất, nhưng sai số từng ảnh lại cao nhất (13,5%), vì ảnh dư và ảnh thiếu bù nhau. Phải tính sai số từng ảnh.
+
+**Giới hạn:** các số trên cho thấy các seed khác nhau ở đâu, không giải thích được vì sao seed 2 dè dặt hơn (kết quả ngẫu nhiên của quá trình train). Chỉ so số khung, chưa soi từng khung đúng hay sai.
+
+### 7.10 Bảng gộp kết quả 3 seed của v8
+
+| v8 YOLO26s | Seed 0 (triển khai) | Seed 1 | Seed 2 |
+|---|---:|---:|---:|
+| Epoch tốt nhất | 46 | 42 | 46 |
+| Precision (valid) | 0,920 | 0,936 | 0,931 |
+| Recall (valid) | 0,919 | 0,903 | 0,903 |
+| mAP50 (valid) | 0,962 | 0,969 | 0,955 |
+| mAP50-95 (valid) | 0,430 | 0,428 | 0,424 |
+| Thời gian train | 48 phút | 48 phút | 53 phút |
+| Test A, sai số (`conf=0,25`) | 21,6% | 23,6% | 10,2% |
+| Test C, sai số (`conf=0,25`) | 18,1% | 12,8% | 8,3% |
+| Test A, sai số (`conf=0,35`) | 10,8% | 11,3% | 13,5% |
+| Test C, sai số (`conf=0,35`) | 10,8% | 14,8% | 15,5% |
+| Ảnh ngoài H4, H8: recall / precision (`conf=0,25`) | 85% / 79% | 63% / 77% | 68% / 81% |
+
+- Chỉ số valid là số ở epoch tốt nhất, đọc từ `results.csv`. Đo lại bằng `model.val` với seed 0 ra 0,918 / 0,917 / 0,962 / 0,430.
+- Sai số đếm đo lại ngày 2026-12-17 bằng `verify_report.py` (mục 9.4).
+- Test chỉ có 5 ảnh loại A và 10 ảnh loại C, nên chênh lệch vài điểm chưa nói lên seed nào tốt hơn.
+
+### 7.11 Fine-tune được dùng ở đâu và như thế nào
+
+Fine-tune nằm ở một chỗ: `dataset_expansion/train_reviewed.py` (dòng 94), khi chạy với `--model yolo26s.pt`. Dạng rút gọn:
+
+```python
+YOLO("yolo26s.pt").train(data="dataset_v8/data.yaml", epochs=60, batch=4, imgsz=640, ...)
+```
+
+- `YOLO("yolo26s.pt")` nạp model **đã học sẵn** trên 80 loại vật đời thường (người, xe đạp, ô tô…), không có tôm. Trong script, tên file model lấy từ tham số `--model`.
+- `.train(data=...)` cho model đó học tiếp trên ảnh tôm. Chính việc nạp file `.pt` thay vì dựng model rỗng làm nên fine-tune.
+
+**Bên trong diễn ra thế nào:**
+
+| Bước | Dòng trong log | Nghĩa là |
+|---|---|---|
+| 1. Đổi số lớp | `Overriding model.yaml nc=80 with nc=1` | Từ 80 loại vật xuống còn 1 loại: tôm |
+| 2. Chuyển trọng số | `Transferred 696/708 items` | Giữ lại 696 trên 708 phần trọng số đã học; 12 phần còn lại khởi tạo mới, chủ yếu do số lớp thay đổi |
+| 3. Học tiếp | `freeze: null` trong `args.yaml` | Không đóng băng tầng nào, toàn bộ model được cập nhật trong 60 epoch |
+
+Hai dòng log lấy từ lần train v9 seed 1 (`_archive/runs/v9_logs`), vì log của v8 không còn. Hai bản dùng cùng model gốc và cùng script.
+
+**Vì sao làm vậy:** model gốc đã biết nhận cạnh, góc, hình khối và phân biệt vật với nền. Nó chỉ cần học thêm con tôm trông thế nào, nên vài trăm ảnh gốc là đủ để ra kết quả dùng được.
+
+Dự án **không so sánh** với train từ đầu, nên chỉ nói fine-tune là lựa chọn hợp lý khi dữ liệu ít, không nói đã chứng minh nó tốt hơn.
+
+> Câu trả lời khi bảo vệ: "Em nạp `yolo26s.pt` đã học sẵn 80 loại vật, đổi đầu ra thành 1 lớp là tôm, rồi train tiếp toàn bộ model trên dữ liệu của em trong 60 epoch, không đóng băng tầng nào."
+
+### 7.12 File `.pt`: xuất ra thế nào và chứa gì
+
+**Cách file được tạo.** Dự án không có code xuất file riêng. Ultralytics tự ghi khi chạy `.train()`, vào `runs/detect/<tên run>/weights/`:
+
+1. Sau mỗi epoch, ghi đè `last.pt` (bản mới nhất).
+2. Nếu epoch đó có điểm trên valid cao nhất từ trước đến lúc đó, ghi thêm vào `best.pt`.
+3. Train xong thì làm gọn hai file: bỏ phần chỉ dùng để train (optimizer, EMA) và lưu trọng số ở dạng số thực 16 bit.
+
+| File (v8 seed 0) | Là epoch | mAP50-95 valid |
+|---|---|---:|
+| `best.pt` | 46 (tốt nhất) | 0,430 |
+| `last.pt` | 60 (cuối) | 0,409 |
+
+**File `.pt` chứa gì** (mở trực tiếp `best.pt` của v8 seed 0):
+
+| Phần | Nội dung |
+|---|---|
+| `model` | Cấu trúc mạng và trọng số: 9.948.638 tham số, 708 mảng số |
+| Tên lớp | `{0: 'shrimp-seed'}` |
+| `train_args` | Cấu hình đã train: imgsz 640, 60 epoch, batch 4, seed 0, đường dẫn dữ liệu |
+| `train_metrics` | Precision 0,920, recall 0,919, mAP50 0,962, mAP50-95 0,430 |
+| `train_results` | Lịch sử từng epoch (thời gian, loss) |
+| `date`, `version` | 08/11/2026, Ultralytics 8.4.198 |
+
+**Không chứa** ảnh train, nhãn hay ngưỡng `conf`. Ngưỡng 0,35 phải truyền vào khi đếm.
+
+Dung lượng khoảng 20,4 MB, vì gần 10 triệu tham số × 2 byte.
+
+**Đóng gói:** gói `deliverables/AI_SERVICE_integration_v8_yolo26s_seed0.zip` chứa `models/best.pt`. Trong dự án này không có file `.onnx` nào.
+
+> Câu trả lời khi bảo vệ: "Sau khi train, Ultralytics tự lưu `best.pt` là bản tốt nhất trên valid. File gồm cấu trúc mạng, trọng số, tên lớp và thông tin lần train; không chứa ảnh hay ngưỡng đếm."
+
+### 7.13 "1 lớp" nghĩa là gì
+
+**Lớp (class)** là loại vật mà model được dạy để nhận ra. Ở đây chỉ có một loại là tôm giống, tên `shrimp-seed`.
+
+| Model | Số lớp | Với mỗi khung, model trả lời |
+|---|---:|---|
+| `yolo26s.pt` gốc | 80 | Đây là người, xe đạp, ô tô… (chọn 1 trong 80) |
+| Model của dự án | 1 | Đây là tôm, với độ tin cậy bao nhiêu |
+
+Ví dụ một khung model trả về:
+
+```text
+lớp: shrimp-seed | độ tin cậy: 0,82 | vị trí: (526, 457) đến (587, 504)
+```
+
+Những gì không phải tôm (bọt, vết bẩn, mép tô) không được coi là một loại khác. Chúng là **nền**, và model học cách không khoanh. Số đếm là số khung tôm có độ tin cậy từ ngưỡng trở lên (bản triển khai: 0,35).
+
+**Chỗ dễ nhầm:**
+
+- "1 lớp" không phải là "1 con". Một ảnh có thể có hàng trăm khung, cùng thuộc lớp tôm.
+- "Lớp" ở đây không phải "tầng" (layer) của mạng nơ-ron. Model có rất nhiều tầng; "1 lớp" là 1 loại vật.
+- Loại A và loại C không phải là lớp. Đó là cách chia **ảnh** (dày hay thưa); trong cả hai loại model chỉ tìm một lớp là tôm.
+
+Trong tệp nhãn, số `0` đầu mỗi dòng là mã của lớp duy nhất đó.
+
+> Câu trả lời khi bảo vệ: "Bài toán chỉ cần đếm tôm giống, không phân loại loài hay giai đoạn, nên em dùng một lớp. Vì không có trại giống xác nhận loài và tuổi PL, em cũng không có cơ sở để gán nhiều lớp."
 
 ### Epoch tốt nhất (đã xác minh)
 ![Hình 6. Đường học của v8_yolo26s qua 60 epoch: mAP50-95 trên valid (3 seed) và box loss (seed 0)](../so_do/duong_hoc_v8.png)
@@ -269,7 +650,7 @@ Quy trình rút ra từ dự án:
 | 46 | 0,920 | 0,919 | 0,962 | 0,430 |
 | 60 (cuối) | 0,916 | 0,891 | 0,955 | 0,409 |
 
-Bảng valid trong báo cáo (P 0,918, R 0,917, mAP50 0,962, mAP50-95 0,430) khớp epoch 46. Chênh lệch giữa các epoch lân cận nhỏ (khoảng 0,01), nằm trong nhiễu của valid 21 ảnh. `best.pt` đã bị tước thông tin huấn luyện nên không đọc được epoch trực tiếp từ file trọng số.
+Bảng valid trong báo cáo (P 0,918, R 0,917, mAP50 0,962, mAP50-95 0,430) khớp epoch 46. Chênh lệch giữa các epoch lân cận nhỏ (khoảng 0,01), nằm trong nhiễu của valid 21 ảnh. Trong `best.pt`, ô `epoch` bị đặt thành −1 sau khi làm gọn file, nhưng chỉ số lưu kèm khớp epoch 46 (mục 7.12).
 
 ## 8. Đánh giá và so sánh
 
@@ -301,7 +682,7 @@ Bảng valid trong báo cáo (P 0,918, R 0,917, mAP50 0,962, mAP50-95 0,430) kh�
 
 **Thực nghiệm 2, mở rộng dữ liệu (YOLO26s):**
 
-| Chỉ số | v5 (3 seed) | v6 (seed 0) | v8 (seed 0) |
+| Chỉ số (`conf=0,25`) | v5 (test: 3 seed; còn lại: seed 0) | v6 (seed 0) | v8 (seed 0) |
 |---|---|---|---|
 | Test loại A | 22,7% | 16% | 22% |
 | Test loại C | 17,3% | 19% | 18% |
@@ -311,7 +692,7 @@ Bảng valid trong báo cáo (P 0,918, R 0,917, mAP50 0,962, mAP50-95 0,430) kh�
 
 Thêm mlpro giúp tìm thêm tôm ở ảnh ngoài và giảm mạnh đếm dư ở ảnh thưa. Test không đổi rõ rệt.
 
-**Thực nghiệm 3, ba seed (v8):** test loại A là 22%, 24% và 10%; test loại C là 18%, 13% và 8%. Seed 0 được dùng vì recall ảnh ngoài cao nhất (85%), không phải vì sai số thấp nhất.
+**Thực nghiệm 3, ba seed (v8, `conf=0,25`):** test loại A là 22%, 24% và 10%; test loại C là 18%, 13% và 8%. Seed 0 được dùng vì recall ảnh ngoài cao nhất (85%), không phải vì sai số thấp nhất.
 
 **Thực nghiệm 4, v8 và v9 trên nguồn mới:**
 
@@ -323,7 +704,7 @@ Thêm mlpro giúp tìm thêm tôm ở ảnh ngoài và giảm mạnh đếm dư 
 | mlpro A | 6,7% | **4,9%** |
 | H4 và H8, recall / precision | 0,72 / 0,78 | **0,88 / 0,81** |
 
-So sánh công bằng cùng `conf=0,30`, trung bình 3 seed: PL-BABY giảm từ 48,2% xuống 17,3% (ba seed đều tốt hơn, không chồng nhau). Các tập khác chồng nhau, chưa kết luận được.
+So sánh công bằng cùng `conf=0,30`, trung bình 3 seed: PL-BABY giảm từ 48,2% xuống 17,3% (ba seed đều tốt hơn, không chồng nhau). Các tập khác chênh nhỏ hoặc chồng nhau, chưa kết luận được (test A xem mục 9.4).
 
 **Chọn `conf` trên valid (v9, 3 seed):** 0,25 → 8,9%; **0,30 → 7,1% (bias −0,1)**; 0,35 → 7,9%. v9 chọn seed 2 (sai số valid 5,1%, F1 0,909).
 
@@ -361,6 +742,7 @@ Test **không** đo độ chính xác model và không chạy API với model th
 | `evaluate_domains.py` | Sai số đếm theo domain trên ảnh test |
 | `evaluate_counting.py` | So các cấu hình suy luận (conf, imgsz, tile) |
 | `predict_folder.py` | Chạy thử một thư mục ảnh, lưu ảnh có khung |
+| `dataset_expansion/verify_report.py` | Đo lại các bảng 4.4 đến 4.10 của báo cáo (mục 9.4) |
 
 ### 9.3 Chạy API thử
 ```powershell
@@ -368,6 +750,63 @@ uvicorn ai_service.main:app --host 0.0.0.0 --port 8001
 curl.exe -X POST "http://localhost:8001/predict?conf=0.30" -F "file=@duong-dan-anh.jpg"
 ```
 Swagger: `http://localhost:8001/docs`. Health: `/health`.
+
+### 9.4 Kiểm tra lại số liệu mục 4.6 của báo cáo (đo ngày 2026-12-17)
+
+**Dữ liệu kiểm tra**
+
+| Tập | Số ảnh | Số con (khung) | Nằm ở | Vai trò |
+|---|---:|---:|---|---|
+| Valid | 21 (18 loại A, 3 loại C) | 521 | `dataset_v8/valid` (v9 giống hệt) | Chỉ số P, R, mAP |
+| Test loại A | 5 | 650 | `dataset_v8/test` | Sai số đếm |
+| Test loại C | 10 | 57 | `dataset_v8/test` | Sai số đếm |
+| Test C bỏ 4 ảnh trùng cảnh train | 6 | 45 | tập con của test C | Đối chiếu rò rỉ |
+| mlpro giữ riêng loại A | 10 | 1.249 | `external_mlpro/holdout_review` | Sai số đếm (số đếm tạm) |
+| mlpro giữ riêng loại C | 12 | 51 | `external_mlpro/holdout_review` | MAE, đếm dư (số đếm tạm) |
+| PL-BABY giữ riêng | 24 | 1.112 | `external_plbaby/test` | Nguồn mới |
+| H4 và H8 | 2 | 72 | `to_label/holdout_real` | Recall, precision trên ảnh ngoài |
+
+Số đúng của test và PL-BABY là số dòng trong file nhãn. Số đúng của mlpro là cột `agreed_count`, nếu trống thì `hand_count_person1`, trong `review_template.csv`.
+
+**Cách kiểm tra**
+
+```powershell
+.\.venv26\Scripts\python.exe dataset_expansion\verify_report.py
+```
+
+Kết quả ghi vào `runs/verify_report.json`. Model v5 và v6 được đọc từ `_archive/runs/detect`, nên cần giữ thư mục đó.
+
+| Phép đo | Cách tính |
+|---|---|
+| Thành phần dữ liệu | Đếm file và khung theo `domain_manifest.json` và file nhãn |
+| Đếm | `imgsz=640`, `max_det=1000`, cả ảnh (không cắt ô). Sai số = trung bình \|đếm − thật\| / thật |
+| H4 và H8 | Một khung đúng khi tâm khung dự đoán nằm trong khung thật |
+| P, R, mAP | `model.val` trên tập `val` và `test` |
+| Tốc độ | 15 ảnh test, lặp 3 lần, tính trọn lệnh `predict` (PyTorch, không phải ONNX) |
+
+**Kết quả đối chiếu**
+
+| Bảng | Nội dung | Kết quả đo lại |
+|---|---|---|
+| 4.4 | Thành phần dữ liệu | **Khớp**: 837, 68, 42, 257, 291; tổng 1.495 file, 36.937 khung; valid 521 khung, test 707 khung |
+| 4.5 | Cấu hình | **Khớp** `args.yaml`; 9.948.638 tham số; epoch 46 |
+| 4.6 | Valid và test (v8 seed 0) | **Khớp**: 0,918 / 0,917 / 0,962 / 0,430 và 0,674 / 0,710 / 0,528 / 0,173 |
+| 4.7 | YOLOv8s và YOLO26s | Khớp, trừ precision v6 YOLOv8s đo được **67%** (báo cáo 68%). Cột test của v5 là trung bình 3 seed, chỉ đo lại được seed 0 |
+| 4.8 | v5, v6, v8 | Khớp. mlpro A của v6 đo được 19,5%. Cần sửa tiêu đề cột v5 (xem dưới) |
+| 4.9 | Ba seed v8 | **Khớp** ở `conf=0,25` |
+| 4.10 | v8 seed 0 và v9 seed 2 | **Khớp** cả 5 dòng. PL-BABY 3 seed ở 0,30: 48,2% và 17,3% |
+| Đoạn chữ | Tốc độ suy luận | **Không khớp**: đo được CPU 122 đến 134 ms, GPU 22 đến 25 ms (báo cáo ghi 297 ms và 39 ms) |
+
+Số đo seed 0 của v5 (A / C / recall / precision): YOLOv8s 12,1% / 11,6% / 44% / 81%; YOLO26s 27,3% / 20,1% / 44% / 53%. Trung bình 3 seed của v5 (13,7% / 19,3% và 22,7% / 17,3%) lấy từ TECHSPEC mục 13.4.1; weights seed 1 và 2 không còn trong dự án.
+
+**Nên sửa trong báo cáo**
+
+1. **Ghi ngưỡng cho bảng 4.7, 4.8, 4.9:** cả ba đo ở `conf=0,25`. Báo cáo không ghi, trong khi bảng 4.10 và đoạn về ngưỡng dùng 0,35, nên dễ bị hỏi vì sao test loại A lúc 22% lúc 10,8%.
+2. **Bảng 4.8, cột "v5 (401 ảnh, 3 seed)":** chỉ hai dòng test là trung bình 3 seed. Ba dòng còn lại (recall 44%, mlpro 22% và 48 con) là của seed 0.
+3. **Tốc độ suy luận:** ghi "khoảng 125 ms mỗi ảnh trên CPU và 23 ms trên GPU RTX 3050 Laptop (PyTorch, ảnh 640, đo trên 15 ảnh test)". Con số 297 ms và 39 ms có trong báo cáo model v8, là một lần đo đơn lẻ; lần đo này không lặp lại được.
+4. **Câu "trên các tập cũ, khoảng dao động của hai bản chồng lên nhau":** với test loại A ở 0,30 thì không chồng, v8 là 11,1 đến 14,8% còn v9 là 4,1 đến 11,0%, cách nhau chỉ 0,1 điểm trên 5 ảnh. Nên viết: "trên các tập cũ, chênh lệch nhỏ hoặc khoảng dao động chồng lên nhau, và mỗi tập chỉ 2 đến 12 ảnh, nên chưa kết luận được".
+5. **Ngưỡng 0,35:** sai số khoảng 11% ở cả hai loại là của seed 0. Trung bình 3 seed là 11,9% (A) và 13,7% (C).
+6. **Cột "Số ảnh" ở bảng 4.4:** đây là số file sau khi cắt ô, nên đổi thành "Số file".
 
 ## 10. Vấn đề đã phát hiện và cách sửa
 
@@ -399,11 +838,10 @@ Các mục này chỉ để biết khi đọc repo. Dự án đã chốt triển
 
 ## 11. Chưa kiểm chứng
 
-Các số sau xuất hiện trong báo cáo thesis nhưng **không có trong code hay log đã đọc**:
-- Tốc độ suy luận: khoảng 297 ms/ảnh CPU, 39 ms GPU RTX 3050 Laptop.
-- Xuất ONNX: số đếm trùng ở 138/138 lần chạy; bộ nhớ 340 đến 450 MB, dưới giới hạn 512 MB của Render.
-
-Cần đo lại hoặc dẫn log trước khi đưa vào bản nộp.
+- Xuất ONNX: số đếm trùng ở 138/138 lần chạy; bộ nhớ 340 đến 450 MB, dưới giới hạn 512 MB của Render. Chưa đo lại.
+- File và lệnh xuất ONNX: không tìm thấy trong dự án này (gói zip chỉ có `best.pt`).
+- Trung bình 3 seed của v5: weights seed 1 và 2 không còn, chỉ có số ghi trong TECHSPEC.
+- Tốc độ suy luận đã đo lại (mục 9.4): khác con số trong báo cáo.
 
 ## 12. Lộ trình học nhanh (2 giờ)
 
@@ -421,9 +859,34 @@ Cần đo lại hoặc dẫn log trước khi đưa vào bản nộp.
 ## 13. Gợi ý trả lời bảo vệ (rút ra từ review)
 
 - **"Sai số bao nhiêu?"** Khoảng 5% đến 22% tùy nguồn ảnh. Không có một con số duy nhất. Nêu cả số tập đo (2 đến 24 ảnh).
-- **"Vì sao YOLO26s?"** Kết quả so với YOLOv8s ngang nhau trong nhiễu giữa các seed. Không nói YOLO26s chính xác hơn.
+- **"Vì sao YOLO26s?"** Bản "s" (9,95 triệu tham số, khoảng 20 MB) vừa GPU 4 GB, chạy được trên CPU, xuất ONNX được và còn hướng mở rộng bên dưới. Độ chính xác so với YOLOv8s ngang nhau trong nhiễu giữa các seed, nên không nói YOLO26s chính xác hơn.
+- **"YOLO26s còn phát triển thêm được gì?"** YOLO26s có hai đầu dự đoán: một đầu cần NMS (lọc khung trùng) và một đầu không cần NMS. File model đang triển khai dùng đầu **có NMS** (`end2end=False`), nên mọi số liệu trong dự án đo với NMS. Hướng tiếp theo:
+    1. Thử đầu không NMS (`nms=False`) để hậu xử lý đơn giản hơn khi xuất ONNX hoặc chạy trên thiết bị biên. Đo thử v8 seed 0 ở `conf=0,35`: sai số loại A 9,2% (có NMS: 10,8%), loại C 16,7% (có NMS: 10,8%). Chưa tốt hơn rõ; cần chọn lại `conf` trên valid và đo đủ 3 seed.
+    2. Thử các ngưỡng IoU của NMS cho ảnh tôm dày, chồng lên nhau (hiện dùng mặc định), chọn trên valid.
+    3. Đưa model lên điện thoại để đếm ngay tại bể (đề xuất, chưa thử).
+    4. Thu ảnh thật từ nhiều nơi rồi so lại hai kiến trúc. Đây là việc ảnh hưởng đến kết quả nhiều nhất.
 - **"Sao v9 tốt hơn v8 ở PL-BABY?"** Chỉ khẳng định cải thiện rõ ở PL-BABY, và nói thẳng nguồn đó đã có trong train. Các tập khác chưa kết luận.
 - **"Sao không tin mAP valid?"** Valid là ô cắt giống train, mAP50 0,96 so với test 0,53.
 - **"Chọn `conf` thế nào?"** v8 (bản triển khai) dùng 0,35, chọn trên chính ảnh test nên sai số khoảng 11% là lạc quan. v9 chọn 0,30 trên valid đúng quy trình hơn.
 - **"Sao không dùng v9?"** v9 cải thiện rõ chỉ ở PL-BABY (cùng nguồn với dữ liệu train v9, nhãn chưa duyệt tay); các tập cũ ngang v8. Chuyển sang v9 cần xuất ONNX và đối chiếu lại, nên v9 là hướng thay thế.
 - **"Có dùng thực tế được không?"** Chỉ hỗ trợ đánh giá. Kết quả AI luôn đi kèm số đếm xác nhận của kỹ thuật viên, và đã có `photo_warnings` để cảnh báo ảnh kém.
+
+### 13.1 Vì sao chọn YOLO26s thay vì YOLOv8s
+
+YOLO26s được chọn vì **gọn hơn và còn hướng phát triển**, không phải vì chính xác hơn hay nhanh hơn.
+
+| Tiêu chí | YOLOv8s | YOLO26s |
+|---|---:|---:|
+| Số tham số | 11,14 triệu | **9,95 triệu** (ít hơn khoảng 11%) |
+| Dung lượng file model | 22,5 MB | **20,4 MB** |
+| Đầu dự đoán không cần NMS | Không | **Có** |
+| Tính toạ độ khung | Dùng thêm bước DFL | **Bỏ DFL**, xuất model đơn giản hơn |
+
+**Không nên nêu làm lý do:**
+
+- **Độ chính xác:** hai bản ngang nhau. Trên test, YOLO26s tốt hơn ở v6 (16% và 19% so với 20% và 32%), nhưng kém hơn ở loại A của v5 và ở ảnh ngoài của v5, v6.
+- **Tốc độ:** đo lại ngày 2026-12-17, CPU gần như nhau (128 đến 136 ms), GPU thì YOLOv8s nhanh hơn (khoảng 18 ms so với 23 ms). Câu "YOLO26s nhanh hơn trên CPU khoảng 30%" trong TECHSPEC không lặp lại được.
+
+> Câu trả lời khi bảo vệ: "Hai model cho độ chính xác tương đương, chênh lệch nằm trong dao động giữa các lần train. Nhóm chọn YOLO26s vì là thế hệ mới hơn, ít tham số và file nhỏ hơn, và có thêm chế độ không cần NMS để phát triển tiếp khi đưa lên thiết bị nhỏ. Nhóm không khẳng định YOLO26s chính xác hơn."
+
+**Nếu bị hỏi "trên dữ liệu v8 thì sao?":** dự án có một lần train YOLOv8s trên dữ liệu v8 nhưng chỉ chạy **31 trên 60 epoch**, nên không so công bằng được. Ở `conf=0,25`, bản dở dang này tốt hơn YOLO26s ở test loại A (14% so với 22%) và kém hơn ở test loại C (26% so với 18%). Trả lời "chưa so đủ trên v8", không nói YOLO26s hơn. Muốn kết luận thì train YOLOv8s đủ 60 epoch, 3 seed (lệnh ở mục 7.4).
