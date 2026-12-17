@@ -838,8 +838,8 @@ Các mục này chỉ để biết khi đọc repo. Dự án đã chốt triển
 
 ## 11. Chưa kiểm chứng
 
-- Xuất ONNX: số đếm trùng ở 138/138 lần chạy; bộ nhớ 340 đến 450 MB, dưới giới hạn 512 MB của Render. Chưa đo lại.
-- File và lệnh xuất ONNX: không tìm thấy trong dự án này (gói zip chỉ có `best.pt`).
+- ONNX: đã đo lại, số đếm trùng 189/189 lần chạy trên 63 ảnh (xem `KET_QUA_THUC_NGHIEM.md`). Mã ONNX ở `ChillShrimp_GROUP/AI_SERVICE`. Script của lần đo 138/138 không được lưu.
+- Bộ nhớ 340 đến 450 MB: chưa lặp lại được cùng cách đo (đo riêng phần đếm chỉ 191 đến 289 MB).
 - Trung bình 3 seed của v5: weights seed 1 và 2 không còn, chỉ có số ghi trong TECHSPEC.
 - Tốc độ suy luận đã đo lại (mục 9.4): khác con số trong báo cáo.
 

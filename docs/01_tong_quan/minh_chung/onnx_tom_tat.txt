@@ -1,0 +1,8 @@
+best.pt   sha256 844020bb30a593835a9b77a96f3fa89acb13a634850d3c927faac680cbe59fc7
+best.onnx sha256 264a9745e6c467169577bf6e8fbe52c12999e97982ceaa43bef181cc397ccb8f
+So anh: 63; cau hinh (conf, tile_size): [(0.35, 0), (0.25, 0), (0.25, 320)]; so lan chay: 189
+So dem trung nhau: 189/189
+Lech toa do khung lon nhat (cac lan trung so dem): 0.010 px
+Bo nho dinh, anh canh dai 640 px: 191 MB
+Bo nho dinh, anh canh dai 2048 px: 212 MB
+Bo nho dinh, anh canh dai 4000 px: 289 MB
