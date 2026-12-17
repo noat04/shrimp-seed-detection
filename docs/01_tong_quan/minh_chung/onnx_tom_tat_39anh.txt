@@ -1,0 +1,5 @@
+best.pt   sha256 844020bb30a593835a9b77a96f3fa89acb13a634850d3c927faac680cbe59fc7
+best.onnx sha256 264a9745e6c467169577bf6e8fbe52c12999e97982ceaa43bef181cc397ccb8f
+So anh: 39; cau hinh (conf, tile_size): [(0.35, 0), (0.35, 320), (0.25, 0)]; so lan chay: 117
+So dem trung nhau: 117/117
+Lech toa do khung lon nhat (cac lan trung so dem): 0.010 px

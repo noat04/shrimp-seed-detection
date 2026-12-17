@@ -163,4 +163,6 @@ Cấu hình đo lại: (`conf` 0,35, không cắt ô), (0,25, không cắt ô), 
 
 **Lưu ý:** script của lần đo 138/138 không được lưu, nên đây là phép đo mới trên bộ ảnh khác. Bộ nhớ đo lại chỉ gồm tiến trình nạp dịch vụ và đếm một ảnh, không chạy máy chủ web, không tải ảnh lên Cloudinary, nên thấp hơn và không so trực tiếp được với số cũ. Cả hai đều dưới giới hạn 512 MB của Render.
 
+**Chạy lại bộ ảnh của lần đo 138/138:** nhật ký chạy ngày 15/11/2026 cho thấy lần đo đó dùng 46 ảnh khác tên (2 ảnh demo, 15 ảnh test và 21 ảnh valid của `dataset_v8`, 8 ảnh khác kích thước). Còn xác định được 39 ảnh, 7 ảnh còn lại không xác định được. Chạy lại 39 ảnh với đúng ba cấu hình cũ: (0,35, không cắt ô), (0,35, cắt ô 320), (0,25, không cắt ô): **117/117** lần chạy trùng số đếm, khung lệch lớn nhất 0,010 px. Minh chứng: `onnx_so_sanh_39anh.csv`, `onnx_tom_tat_39anh.txt` (chạy lại bằng `check_onnx.py --old`).
+
 **Minh chứng:** `onnx_so_sanh.csv`, `onnx_tom_tat.txt`. Mã xuất và chạy ONNX ở `ChillShrimp_GROUP/AI_SERVICE` (`scripts/export_onnx.py`, `app/detector.py`).
